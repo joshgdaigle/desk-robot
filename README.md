@@ -1,5 +1,9 @@
 # desk-robot
 
+> **This fork** is a retro tin-toy build: an OpenSCAD body in
+> [`hardware/`](hardware/), perfboard wiring and Claude through the Anthropic
+> API. See [docs/fork.md](docs/fork.md). The rest of this README is upstream's.
+
 A small desk robot with a face, a voice, and a camera. Say "hey Rocky" and it
 turns its head, looks at you, and answers out loud in character. The body is
 a $24 microcontroller with an OLED screen on a pan-tilt neck. The brain is a
