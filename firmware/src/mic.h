@@ -14,6 +14,8 @@ class Mic {
   static const size_t FRAME_BYTES = FRAME_SAMPLES * 2;
 
   void begin(uint8_t clkPin, uint8_t dataPin, float gain);
+  // A standard I2S mic instead (INMP441, L/R to GND): 32-bit slots, 24-bit samples.
+  void beginI2S(uint8_t sckPin, uint8_t wsPin, uint8_t sdPin, float gain);
   void setStreaming(bool on) { streaming_ = on; }
   bool streaming() const { return streaming_; }
 
@@ -31,4 +33,6 @@ class Mic {
   volatile bool streaming_ = false;
   volatile float level_ = 0.0f;
   float gain_ = 1.0f;
+  bool wide_ = false;   // true: 32-bit samples from an I2S mic, false: 16-bit from the PDM mic
+  void createQueue();
 };

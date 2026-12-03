@@ -11,7 +11,18 @@ everything below is what this build changes.
 | Retro 1960s tin-toy look, OpenSCAD body in [`hardware/`](../hardware/) | Upstream's V2 printed shell | Our own design; OpenSCAD keeps it parametric and diffable in git |
 | Perfboard wiring | Custom PCBs | No PCB order needed; same parts and pins as [wiring.md](wiring.md) |
 | Claude via the Anthropic API | OpenRouter (upstream default) | Direct account and billing; set by `LLM_BASE_URL` and `LLM_MODEL` in `server/.env`, no code change |
+| Freenove ESP32-S3-WROOM (N8R8) + INMP441 mic; `freenove_s3` env, pins in `firmware/include/board_freenove_s3.h` | XIAO ESP32S3 Sense (its PDM mic and camera on one tiny board) | The parts on hand. Upstream's XIAO build still compiles (`pio run -e xiao_esp32s3`); the board header and an I2S-mic mode keep upstream files' changes small |
+| Keep the GC0308 camera that came with the board; software JPEG in `camera.cpp` | Buying an OV2640/OV3660 (drop-in) | No spend yet. Costs: 640x480 at most, a restart per size change, lower frame rate. Swap later |
+| Camera clock 25 MHz on the Freenove board (`CAMERA_XCLK_HZ`) | 20 MHz | At 20 MHz a harmonic sits in WiFi channel 6 and jammed the PCB antenna (link stalls of seconds); 25 MHz misses channels 1, 6 and 11 |
+| ESP32 platform pinned to 6.13.0 in `firmware/platformio.ini` | Unpinned (upstream) | 9.0.0 drops `driver/i2s.h` and `driver/mcpwm.h`, so the firmware doesn't compile on it |
+| `OLED_FLIP` false | true | Upstream's head holds the screen upside down; ours is upright on the [breadboard](breadboard.md) |
 | Python 3.13 from Homebrew | Any Python 3 | Pinned so the venv matches across rebuilds |
+
+## Build order
+
+1. Breadboard head with the stock 2.42" screen: [breadboard.md](breadboard.md).
+2. Two round colour screens as the eyes, replacing the 2.42" screen.
+3. Printed tin-toy body, fixed head at first.
 
 ## Pulling upstream changes
 

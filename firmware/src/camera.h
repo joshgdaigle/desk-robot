@@ -1,8 +1,10 @@
 #pragma once
 
 #include <Arduino.h>
+#include <esp_camera.h>
 
 // Camera: the Sense board's OV3660 (or an older board's OV2640) → a stream of JPEGs, and a sharp still on request.
+// A sensor without JPEG (the GC0308) gives raw frames, compressed to JPEG here: up to VGA, at fewer frames per second.
 //
 // A capture task grabs frames at the requested rate and keeps only the
 // latest one (copied into PSRAM). loop() picks it up with takeFrame() and
@@ -47,6 +49,10 @@ class Camera {
   bool initSensor();   // esp_camera_init + orientation; only from begin() or the task
   void restart(const char* why);
   void takeSnapshot();
+  const uint8_t* jpegOf(camera_fb_t* fb, size_t* len);
+  bool useRawSize(framesize_t size);
+  camera_fb_t* grab();
+  void rawOutput(bool on);
 
   volatile bool ok_ = false;
   volatile uint32_t restarts_ = 0;
@@ -68,4 +74,8 @@ class Camera {
   volatile bool snapReady_ = false;
   volatile uint32_t snapMs_ = 0;
   char model_[12] = "?";
+  bool raw_ = false;               // the sensor has no JPEG: frames are RGB565, encoded in jpegOf()
+  uint8_t* enc_ = nullptr;         // PSRAM, for jpegOf()
+  int outputOn_ = -1;             // GC0308: its output-enable register value, or -1 (outputs left on)
+  int rawSize_ = -1;               // raw sensors: the framesize_t the camera was started with
 };

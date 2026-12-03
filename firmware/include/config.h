@@ -24,6 +24,9 @@
 //   D8  = GPIO7   tilt servo signal (orange wire). Shared with the Sense board's
 //                  microSD slot (SCK): leave the slot empty
 
+#if BOARD_FREENOVE_S3
+#include "board_freenove_s3.h"   // this fork's board: its own pin map, mic and camera settings
+#else
 constexpr uint8_t PIN_SERVO_PAN = 4;   // D3
 constexpr uint8_t PIN_SERVO_TILT = 7;  // D8 (was D6/GPIO43: boot text on it jerked the servo)
 
@@ -32,13 +35,17 @@ constexpr uint8_t PIN_I2S_LRC = 2;  // D1 → MAX98357A LRC
 constexpr uint8_t PIN_I2S_DIN = 3;  // D2 → MAX98357A DIN
 
 // I2C uses the XIAO's default Wire pins (SDA=GPIO5/D4, SCL=GPIO6/D5). The OLED answers at 0x3C.
+constexpr uint8_t PIN_I2C_SDA = 5;  // D4
+constexpr uint8_t PIN_I2C_SCL = 6;  // D5
+#endif
 
 // ─── Display ─────────────────────────────────────────────────────────────────
 // Which OLED: 1 = the 2.42" SSD1309 (HiLetgo) in the V2 head, 0 = the 1.3" SH1106 of V1. Same 128x64 pixels, so
 // the face code is the same for both.
 #define OLED_SSD1309_242 1
-// Turn the picture 180 degrees: the V2 head holds the 2.42" screen upside down.
-constexpr bool OLED_FLIP = true;
+// Turn the picture 180 degrees: upstream's V2 head holds the 2.42" screen upside down (true there). This fork's
+// breadboard build has it the right way up.
+constexpr bool OLED_FLIP = false;
 
 // Assembly mode: press the XIAO's BOOT button within ASSEMBLY_WINDOW_MS of
 // power-up (not while resetting: holding BOOT during a reset starts the
@@ -104,19 +111,23 @@ constexpr uint32_t SERVO_RELAX_MS = 1500;
 constexpr uint32_t TILT_RELAX_MS = 1500;
 
 // ─── Microphone ──────────────────────────────────────────────────────────────
+#if !BOARD_FREENOVE_S3
 // The Sense board's PDM mic is hard-wired to these GPIOs (no header pins).
 constexpr uint8_t PIN_PDM_CLK = 42;
 constexpr uint8_t PIN_PDM_DATA = 41;
 // Software gain on the mic samples. The PDM mic is quiet; raise if the brain
 // says "too quiet", lower if loud speech clips.
 constexpr float MIC_GAIN = 6.0f;
+#endif
 
 // ─── Camera ──────────────────────────────────────────────────────────────────
 // Flip + mirror = rotate the sensor's picture 180 degrees. The V2 head holds the
 // camera on its side; the brain turns the frames upright (CAMERA_ROTATE and
 // CAMERA_MIRROR in server/brain/config.py).
+#if !BOARD_FREENOVE_S3
 constexpr bool CAMERA_VFLIP = true;
 constexpr bool CAMERA_HMIRROR = true;
+#endif
 
 // ─── Speaker ─────────────────────────────────────────────────────────────────
 // 0.0-1.0 software volume for the MAX98357A (the brain sends its own on connect). The amp's GAIN pin: floating =
