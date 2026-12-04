@@ -17,7 +17,7 @@ everything below is what this build changes.
 | ESP32 platform pinned to 6.13.0 in `firmware/platformio.ini` | Unpinned (upstream) | 9.0.0 drops `driver/i2s.h` and `driver/mcpwm.h`, so the firmware doesn't compile on it |
 | Two round GC9A01 eyes on our own SPI driver (`gc9a01.cpp`, `eyes.cpp`), design in [eyes/architecture.md](eyes/architecture.md) | The 2.42" OLED | The tin-toy look. Upstream's face, games and drawings still draw to a 128x64 U8g2 buffer; a virtual display cuts it into two eyes, so upstream files barely change |
 | Home screen drawn natively in colour on the eyes: analog clock left, weather right (`eyes_home.cpp`, LovyanGFX sprites) | Upstream's 1-bit clock screen scaled up | Readable from across the desk and fits round screens. Games and drawings still use the 1-bit path, in the left eye |
-| Eyes in red on black (`EYE_COLOUR_ON`) | Upstream's white OLED | Tin-toy look; one setting to change |
+| Eyes glow in a colour per emotion, yellow-to-red by default (`GLOW` in `eyes.cpp`), with a blue rim | Upstream's white OLED; then flat red | Tin-toy look: yellow eyes with red rims, and the mood shows in the colour |
 | `OLED_FLIP` false | true | Upstream's head holds the screen upside down; ours is upright on the [breadboard](breadboard.md) |
 | Python 3.13 from Homebrew | Any Python 3 | Pinned so the venv matches across rebuilds |
 

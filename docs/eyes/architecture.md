@@ -142,9 +142,42 @@ on the bench.
 slightly. Drawings and games rarely use the very corners. The closed lid in
 the other eye means "concentrating".
 
-**Colour.** Each layout has an `on` and an `off` colour, set in
-`board_freenove_s3.h`. Default: **red (#FF2010) on black**. An IPS panel
-glows a little even at black.
+**Colour.** Lit pixels glow: each one's colour depends on how far it is from
+the middle of the lens. It's a warm centre colour out to 18 px, then shades
+(smoothstep) to a deeper edge colour by 62 px. Rocky's eye is ~100 px across
+on the lens, so it looks like a lit tin-toy bulb. The pair of colours comes
+from the emotion (`GLOW` in `eyes.cpp`); asleep uses Sleepy's. A change
+fades over 250 ms, and each step of the fade sends both eyes whole.
+A blue rim (#1E78FF, 111 to 117 px, anti-aliased) rings each lens, as on the
+home screen, over anything lit beneath it. The background is `EYE_COLOUR_OFF`
+(black) in `board_freenove_s3.h`. An IPS panel glows a little even at black.
+
+| Emotion | Centre | Edge |
+|---|---|---|
+| Neutral | yellow #FFE650 | red #FF3C0A |
+| Happy | pale gold #FFF5A0 | gold #FFA000 |
+| Sad | pale blue #A0DCFF | blue #1E50FF |
+| Angry | orange #FF9A3C | red #E00000 |
+| Surprised | white | cyan #28C8FF |
+| Sleepy (and asleep) | lavender #C0B0FF | violet #5032B4 |
+| Thinking | mint #A0FFE6 | teal #00A0A0 |
+| Curious | lime #D2FF6E | green #28B428 |
+| Skeptical | yellow #FFE650 | mustard #A07800 |
+| Excited | pale yellow #FFFFA0 | magenta #FF28C8 |
+| Love | pale pink #FFB4DC | pink #FF1070 |
+| Confused | lilac #E6B4FF | purple #9A30FF |
+
+How it stays cheap: one lookup table, indexed by `(dx² + dy²) >> 5` (901
+entries), holds the lit and background colour (rim included) for every
+distance, already scaled for brightness. Expanding a pixel costs two table
+reads. The tables are rebuilt on a brightness change and on each step of a
+fade. The colour stays fixed to the lens, so a glance moves the eye through
+the glow. The pupils stay dark, and the glint inside a pupil takes the bright
+centre colour. Games and drawings (layout One) and the closed lid use the
+same glow.
+
+The home screen has its own palette (below); it takes only the background
+colour and the brightness from here.
 
 **Diff and send.** Per eye, the presenter keeps the last window it sent and
 compares it source row by source row. Changed rows merge into runs. Each run
@@ -165,14 +198,30 @@ When the layout is Home, `present()` ignores the 1-bit frame. It draws two
 240x240 RGB565 canvases instead, as LovyanGFX `LGFX_Sprite`s in PSRAM (used
 only as drawing canvases; the panels stay on our own driver):
 
-- **Clock eye (left):** a tin-toy dial. Red rim ticks, hour and minute hands,
-  a thin second hand, and the date small under the centre. Anti-aliased lines.
-  12/24 h doesn't apply to an analog face. The date order and weekday settings
-  still do.
-- **Weather eye (right):** a large icon (sun, cloud, rain, snow, storm, fog,
-  night moon) drawn from the existing weather codes, the temperature large,
-  and high/low or sunrise/sunset small (the existing setting). It shows "no
-  weather" or the error when there's none, as today.
+- **Clock eye (left):** a tin-toy dial. A blue rim, white hour bars, grey
+  minute dots, gold hour, minute and second hands, and the date in light grey
+  under the centre. Anti-aliased lines. 12/24 h doesn't apply to an analog
+  face. The date order and weekday settings still do.
+- **Weather eye (right):** the same blue rim, a large icon (sun, cloud, rain,
+  snow, storm, fog, night moon) drawn from the existing weather codes, the
+  temperature large, and high/low or sunrise/sunset small (the existing
+  setting). It shows "no weather" or the error when there's none, as today.
+
+**Home palette.** Set at the top of `eyes_home.cpp`, scaled by the eye
+brightness (so night dimming still works):
+
+| Part | Colour |
+|---|---|
+| Rim (both eyes) | blue #1E78FF |
+| Clock hands and centre cap | gold #FFB400 |
+| Hour bars / minute dots | white / grey #707070 |
+| Date, high/low, sunrise/sunset, messages | light grey #B4B4B4 |
+| Temperature, calendar day | white |
+| Sun, lightning | yellow #FFD200 |
+| Moon | cream #F0E6B4 |
+| Clouds / fog | grey #9A9A9A / #8C8C8C |
+| Raindrops | blue #3C8CFF (teardrops under a grey cloud) |
+| Snow | white |
 
 HomeScreen gets a read-only accessor, `weatherNow()`, next to `settings()`.
 It still draws its 1-bit screen and calls `sendBuffer()` as before; the

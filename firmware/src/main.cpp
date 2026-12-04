@@ -160,7 +160,7 @@ void printHelp() {
   Serial.println(F("  blink        blink now"));
   Serial.println(F("  draw test|off  a test picture in place of the face for 5 s (as the brain's drawings), or the face back"));
   Serial.println(F("  sleep on|off eyes shut, breathing, Z's"));
-  Serial.println(F("  demo on|off  wake up and cycle through the faces on his own"));
+  Serial.println(F("  demo on|off  wake up and cycle through the faces on his own (the brain can't put him to sleep)"));
   Serial.println(F("  home         clock / weather settings and status"));
   Serial.println(F("  screen       dump what the OLED shows (hex), for a screenshot"));
   Serial.println(F("  weather      fetch the weather now"));
@@ -807,7 +807,15 @@ void setup() {
 #define ROBOT_TOKEN ""
 #endif
   brainLink.begin(WIFI_SSID, WIFI_PASS, BRAIN_HOST, BRAIN_PORT, ROBOT_TOKEN,
-             [](const String& cmd) { handleCommand(cmd); },
+             [](const String& cmd) {
+               // Demo mode shows the faces off: the brain's "asleep" (on connect, or when he dozes) doesn't end it.
+               // `sleep on` or `demo off` typed at the console still does.
+               if (demoMode && cmd == "sleep on") {
+                 Serial.println(F("demo: brain says sleep, staying awake for the demo"));
+                 return;
+               }
+               handleCommand(cmd);
+             },
              [](bool connected) {
                // The brain says whether he's awake when it connects. If it goes away while he's awake, he can't hear
                // any more: he goes to sleep (sleep face, then the clock). Idle glances only while connected and awake.

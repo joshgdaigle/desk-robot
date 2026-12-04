@@ -9,6 +9,10 @@
 //   Home  the home screen: with the clock idle screen, an analog clock in the left eye and the weather in the
 //         right, drawn natively in colour (eyes_home); with a game, drawn like One
 //
+// Colour: lit pixels glow, a warm centre shading to a deeper edge colour with the distance from the middle of the
+// lens, in a pair of colours picked by the emotion (gold when happy, blue when sad...), faded over ~250 ms when it
+// changes. A blue rim rings each lens, as on the home screen. One lookup table by distance from the centre does it.
+//
 // Only rows that changed since the last frame are sent. Everything is sent whole after a layout, colour,
 // brightness or power change.
 
@@ -55,6 +59,9 @@ class Eyes {
   void sendRows(int eye, int y0, int y1, const uint8_t (*rows)[MAX_SRC_W / 8]);
   void drawLid(int eye);
   void recolour();
+  void moodColour(uint32_t nowMs);
+  uint16_t litAt(int x, int y) const { return litLut_[(sq_[x] + sq_[y]) >> LUT_SHIFT]; }
+  uint16_t offAt(int x, int y) const { return offLut_[(sq_[x] + sq_[y]) >> LUT_SHIFT]; }
   bool nativeHome() const;
   void drawHome();
   void sendCanvas(int eye, const uint16_t* px);
@@ -71,7 +78,17 @@ class Eyes {
   float lastRestLx_ = -1, lastRestRx_ = -1, lastRestY_ = -1;
   uint8_t bright_ = 255;
   bool on_ = true;
-  uint16_t onColour_ = 0, offColour_ = 0;   // wire order, after brightness
+  uint16_t offColour_ = 0;                  // wire order, after brightness
+  // Colour by distance from the lens centre: index = (dx^2 + dy^2) >> LUT_SHIFT. Wire order, after brightness.
+  static const int LUT_SHIFT = 5;
+  static const int LUT_N = (2 * (N / 2) * (N / 2) >> LUT_SHIFT) + 1;
+  uint16_t sq_[N];                          // (i - centre)^2
+  uint16_t litLut_[LUT_N], offLut_[LUT_N];
+  struct Glow { uint32_t centre, edge; };
+  Glow glowFrom_ = {0, 0}, glowTo_ = {0, 0}, glowNow_ = {0, 0};
+  uint32_t glowSinceMs_ = 0;
+  bool glowFading_ = false;
+  int glowFor_ = -1;                        // the emotion (or -2 asleep) glowTo_ is for
   uint16_t* line_[2] = {nullptr, nullptr};  // DMA line buffers
   int lineNext_ = 0;
 };

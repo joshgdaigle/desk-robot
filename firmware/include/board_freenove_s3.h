@@ -70,7 +70,7 @@ constexpr int PIN_EYE_CS_RIGHT = 3;
 #ifndef EYE_SCALE
 #define EYE_SCALE 3
 #endif
-#define EYE_COLOUR_ON 0xFF2010    // lit pixels: tin-toy red
+// Lit pixels glow in colours picked by the emotion: GLOW in src/eyes.cpp.
 #define EYE_COLOUR_OFF 0x000000   // the rest (an IPS panel still glows a little at black)
 
 // The camera's clock. Its harmonics (every multiple of it) that land inside the WiFi channel jam the board's PCB

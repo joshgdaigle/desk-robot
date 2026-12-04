@@ -16,16 +16,20 @@ class EyesHome {
  public:
   bool begin();
   // Redraws the canvases whose content changed (or both if `force`). Bit 0 = left (clock) redrawn, bit 1 = right.
-  // Colours are 0xRRGGBB, already scaled for brightness.
-  uint8_t render(HomeScreen& home, uint32_t on, uint32_t dim, uint32_t off, bool force);
+  // The home screen has its own palette (blue rim, gold hands, weather in colour), scaled here by `bright` (0-255);
+  // `off` is the background, 0xRRGGBB, already scaled.
+  uint8_t render(HomeScreen& home, uint8_t bright, uint32_t off, bool force);
   // A canvas's pixels: 240 x 240 RGB565, high byte first (as the panels want them).
   const uint16_t* pixels(int eye) const;
 
  private:
-  void drawClock(const HomeSettings& s, bool haveTime, const struct tm& t, uint32_t on, uint32_t dim, uint32_t off);
+  void drawClock(const HomeSettings& s, bool haveTime, const struct tm& t, uint32_t off);
   void drawWeather(const HomeSettings& s, const HomeScreen::Weather& w, bool haveTime, const struct tm& t,
-                   uint32_t on, uint32_t dim, uint32_t off);
-  void drawIcon(int code, bool day, int cx, int cy, uint32_t on, uint32_t off);
+                   uint32_t off);
+  void drawIcon(int code, bool day, int cx, int cy, uint32_t off);
+  uint32_t col(uint32_t rgb) const;   // a palette colour at the current brightness
+
+  uint8_t bright_ = 255;
 
   int lastSecond_ = -1;
   char lastWeather_[96] = "";
