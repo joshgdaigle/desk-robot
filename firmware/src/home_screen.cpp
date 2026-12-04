@@ -180,6 +180,13 @@ bool HomeScreen::roamingNow() {
   return roamDay_;
 }
 
+HomeScreen::Weather HomeScreen::weatherNow() {
+  portENTER_CRITICAL(&lock_);
+  Weather w = wx_;
+  portEXIT_CRITICAL(&lock_);
+  return w;
+}
+
 void HomeScreen::restoreDisplay() {
   if (dark_) { u8g2_.setPowerSave(0); dark_ = false; }
   contrast_ = dayContrast();

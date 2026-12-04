@@ -10,6 +10,9 @@
 #include <mbedtls/base64.h>
 
 #include "camera.h"
+#include "eyes.h"
+#include "eyes_u8x8.h"
+#include "gc9a01.h"
 #include "config.h"
 #include "face.h"
 #include "home_screen.h"
@@ -27,7 +30,12 @@
 
 // The 128x64 OLED over hardware I2C (SDA=D4/GPIO5, SCL=D5/GPIO6): the V2 head's 2.42" SSD1309, or V1's 1.3"
 // SH1106 (OLED_SSD1309_242 in config.h). OLED_FLIP picks R2 = rotated 180 degrees for an upside-down mount.
-#if OLED_SSD1309_242
+#if DISPLAY_ROUND_EYES
+// Two round GC9A01 eyes instead of the OLED: U8g2 draws into a 128x64 buffer as before, and each finished frame
+// goes to the eye presenter (docs/eyes/architecture.md).
+U8G2_EYES u8g2(U8G2_R0);
+Gc9a01 eyesBus;
+#elif OLED_SSD1309_242
 U8G2_SSD1309_128X64_NONAME0_F_HW_I2C u8g2(OLED_FLIP ? U8G2_R2 : U8G2_R0, U8X8_PIN_NONE, PIN_I2C_SCL, PIN_I2C_SDA);
 #else
 U8G2_SH1106_128X64_NONAME_F_HW_I2C u8g2(OLED_FLIP ? U8G2_R2 : U8G2_R0, U8X8_PIN_NONE, PIN_I2C_SCL, PIN_I2C_SDA);
@@ -300,6 +308,52 @@ static void runCommand(String line) {
     } else {
       Serial.println(F("settings: not valid JSON"));
     }
+#if DISPLAY_ROUND_EYES
+  } else if (cmd == "eyes") {
+    Hold held(screenLock);   // the screen task sends to the same bus
+    // Bench tests for the round eyes: `eyes bars`, `eyes fill <rrggbb>`, `eyes stress <s>` (whole-panel redraws
+    // back to back on both eyes for s seconds, the worst case for WiFi; ping the robot meanwhile).
+    int sp = arg.indexOf(' ');
+    String sub = sp < 0 ? arg : arg.substring(0, sp), rest = sp < 0 ? "" : arg.substring(sp + 1);
+    if (!eyesBus.ok()) {
+      Serial.println(F("eyes: bus not started"));
+    } else if (sub == "bars") {
+      static const uint16_t c[6] = {gc9a01Color(255, 0, 0), gc9a01Color(0, 255, 0), gc9a01Color(0, 0, 255),
+                                    gc9a01Color(255, 255, 255), gc9a01Color(255, 194, 26), gc9a01Color(0, 0, 0)};
+      static uint16_t* row = static_cast<uint16_t*>(heap_caps_malloc(Gc9a01::W * 40 * 2, MALLOC_CAP_DMA));
+      for (int p = 0; p < Gc9a01::PANELS; ++p) {
+        eyesBus.window(p, 0, 0, Gc9a01::W - 1, Gc9a01::H - 1);
+        for (int b = 0; b < 6; ++b) {
+          eyesBus.wait();
+          for (int i = 0; i < Gc9a01::W * 40; ++i) row[i] = c[b];
+          eyesBus.push(p, row, Gc9a01::W * 40);
+        }
+        eyesBus.wait();
+      }
+      Serial.println(F("eyes: bars, top to bottom red, green, blue, white, yellow, black"));
+    } else if (sub == "fill") {
+      uint32_t v = strtoul(rest.c_str(), nullptr, 16);
+      for (int p = 0; p < Gc9a01::PANELS; ++p) eyesBus.fill(p, gc9a01Color(v >> 16, v >> 8, v));
+      Serial.printf("eyes: fill %06lx\n", static_cast<unsigned long>(v));
+    } else if (sub == "stress") {
+      static uint32_t stressSeconds;
+      stressSeconds = rest.length() ? rest.toInt() : 10;
+      xTaskCreatePinnedToCore([](void*) {
+        uint32_t t0 = millis(), frames = 0;
+        while (millis() - t0 < stressSeconds * 1000) {
+          uint8_t k = frames % 3;
+          eyesBus.fill(frames % 2, gc9a01Color(k == 0 ? 255 : 30, k == 1 ? 255 : 30, k == 2 ? 255 : 30));
+          ++frames;
+        }
+        Serial.printf("eyes: stress done, %lu panel frames in %lu ms\n", static_cast<unsigned long>(frames),
+                      static_cast<unsigned long>(millis() - t0));
+        vTaskDelete(nullptr);
+      }, "eyestress", 4096, nullptr, 1, nullptr, 1);
+      Serial.printf("eyes: stress for %lu s\n", static_cast<unsigned long>(stressSeconds));
+    } else {
+      Serial.println(F("eyes bars | eyes fill <rrggbb> | eyes stress <s>"));
+    }
+#endif
   } else if (cmd == "oled") {
     // oled off|on, or oled <cmd> [arg] in hex: a raw SSD1309 command for hunting the module's coil whine, e.g.
     // `oled d5 f0` (display clock: osc freq high nibble, divide low), `oled 81 40` (contrast), `oled d9 22`
@@ -459,11 +513,17 @@ static void screenTask(void*) {
       if (assemblyMode || (screen == Screen::Home && !roamActive)) {
         if (now - lastSlowMs >= (assemblyMode ? 500 : home.frameMs())) {
           lastSlowMs = now;
+#if DISPLAY_ROUND_EYES
+          eyes.setLayout(assemblyMode ? EyeLayout::One : EyeLayout::Home);
+#endif
           if (assemblyMode) drawAssemblyScreen();
           else home.draw();
         }
         lastFaceMs = 0;
       } else if (screen == Screen::Face && drawingShown()) {
+#if DISPLAY_ROUND_EYES
+        eyes.setLayout(EyeLayout::One);
+#endif
         u8g2.clearBuffer();
         u8g2.drawXBM(0, 0, 128, 64, drawingBits);
         u8g2.sendBuffer();
@@ -473,6 +533,9 @@ static void screenTask(void*) {
         bool brainTalking = brainMouthLevel >= 0 && millis() - brainMouthMs < MOUTH_TIMEOUT_MS;
         if (speaker.speaking()) face.setTalking(true, speaker.level());
         else face.setTalking(brainTalking, brainTalking ? brainMouthLevel : 0.0f);
+#if DISPLAY_ROUND_EYES
+        eyes.setLayout(EyeLayout::Face);
+#endif
         face.update(now);
         loopTime(LP_FACE, t0);
         if (lastFaceMs) {
@@ -651,6 +714,13 @@ void setup() {
   ESP32PWM::allocateTimer(3);
 
   face.begin();
+#if DISPLAY_ROUND_EYES
+  if (eyesBus.begin(PIN_EYES_SCK, PIN_EYES_MOSI, PIN_EYES_DC, PIN_EYE_CS_LEFT, PIN_EYE_CS_RIGHT, EYES_SPI_HZ))
+    Serial.println(F("eyes: panels started"));
+  else
+    Serial.println(F("eyes: SPI bus failed to start"));
+  eyes.begin(eyesBus, face, home);
+#endif
   // Camera first: the servos jump to home when they start, and that current
   // surge on USB power can brown out the camera's probe.
   if (camera.begin()) Serial.printf("camera: ready (%s)\n", camera.model());

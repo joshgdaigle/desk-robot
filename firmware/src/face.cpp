@@ -668,7 +668,7 @@ void Face::render() {
   if (lively && (look.fx & FX_BOUNCE)) bob -= fabsf(sinf(frame_ * 0.18f)) * 3.0f;
   float sway = (lively && (look.fx & FX_WOBBLE)) ? sinf(frame_ * 0.08f) * 3.0f : 0.0f;
   float cy = SCREEN_H / 2 + pack_.y + gazeY_ + bob;
-  if (talking_) cy -= 2;  // make room for the mouth
+  if (talking_ && mouthOn_) cy -= 2;  // make room for the mouth
   float gx = gazeX_ + jitterX_ + sway;
 
   // Height scale: emotion-change overshoot, idle squint, dream twitch.
@@ -697,8 +697,14 @@ void Face::render() {
     drawZeds();
   } else {
     if (!still_) drawFlourishes(leftOuter, rightOuter, eyeTop, eyeBottom);
-    drawMouth(SCREEN_W / 2 + static_cast<int>(floorf(gazeX_ * 0.5f)), static_cast<int>(floorf(cy)), eyeBottom);
+    if (mouthOn_) drawMouth(SCREEN_W / 2 + static_cast<int>(floorf(gazeX_ * 0.5f)), static_cast<int>(floorf(cy)), eyeBottom);
   }
+  const EyeShape& rest = pack_.looks[static_cast<int>(Emotion::Neutral)].l;
+  eyeFrame_.cyclops = pack_.cyclops;
+  eyeFrame_.restLx = pack_.cyclops ? SCREEN_W / 2 : SCREEN_W / 2 - pack_.gap / 2 - rest.w / 2;
+  eyeFrame_.restRx = pack_.cyclops ? SCREEN_W / 2 : SCREEN_W / 2 + pack_.gap / 2 + rest.w / 2;
+  eyeFrame_.restY = SCREEN_H / 2 + pack_.y;
+  eyeFrame_.mid = SCREEN_W / 2 + gx;
   u8g2_.setDrawColor(1);
   u8g2_.sendBuffer();
 }

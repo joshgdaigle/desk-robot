@@ -115,6 +115,17 @@ class Face {
   // Call every frame: advances animation, then renders.
   void update(uint32_t nowMs);
 
+  // Where the eyes are, for a screen per eye (the round-eyes build). rest*: each eye's resting centre (the pack's
+  // gap and neutral width, no gaze); mid: the line between the eyes this frame (it moves with the gaze).
+  struct EyeFrame {
+    float restLx = 39, restRx = 89, restY = 32;
+    float mid = 64;
+    bool cyclops = false;
+  };
+  const EyeFrame& eyeFrame() const { return eyeFrame_; }
+  // Draw the mouth (the default) or not: the round-eyes head has a printed mouth instead.
+  void setMouth(bool on) { mouthOn_ = on; }
+
  private:
   struct Zed {
     bool alive = false;
@@ -194,6 +205,8 @@ class Face {
   float smile_ = 0.0f;          // eased resting-mouth curve
 
   bool idle_ = true;
+  bool mouthOn_ = true;
+  EyeFrame eyeFrame_;
   uint32_t lastFrameMs_ = 0;
   uint32_t frame_ = 0;
 };

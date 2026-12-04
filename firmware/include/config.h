@@ -39,6 +39,10 @@ constexpr uint8_t PIN_I2C_SDA = 5;  // D4
 constexpr uint8_t PIN_I2C_SCL = 6;  // D5
 #endif
 
+#ifndef DISPLAY_ROUND_EYES
+#define DISPLAY_ROUND_EYES 0   // two round GC9A01 eyes instead of the OLED (set by the board header)
+#endif
+
 // ─── Display ─────────────────────────────────────────────────────────────────
 // Which OLED: 1 = the 2.42" SSD1309 (HiLetgo) in the V2 head, 0 = the 1.3" SH1106 of V1. Same 128x64 pixels, so
 // the face code is the same for both.

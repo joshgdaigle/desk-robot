@@ -25,10 +25,14 @@ Wire with USB unplugged. Go by the printed labels: pin order varies by maker.
 
 | Board pin | To |
 |---|---|
-| 3V3 | screen VCC, mic VDD |
-| GND | screen GND, mic GND, mic L/R, amp GND |
-| 41 | screen SDA |
-| 42 | screen SCL |
+| 3V3 | both eyes VCC, mic VDD |
+| GND | both eyes GND, mic GND, mic L/R, amp GND |
+| 41 | both eyes SCL (SPI clock) |
+| 42 | both eyes SDA (SPI data) |
+| 2 | both eyes DC |
+| 1 | left eye CS |
+| 3 | right eye CS |
+| EN | both eyes RST |
 | 39 | mic SCK |
 | 38 | mic WS |
 | 40 | mic SD |
@@ -36,6 +40,14 @@ Wire with USB unplugged. Go by the printed labels: pin order varies by maker.
 | 21 | amp BCLK |
 | 47 | amp LRC |
 | 14 | amp DIN |
+
+The eyes are two round GC9A01 screens (240x240). They share every wire except
+CS, and "left" means the robot's left as you face him. These panels have no
+backlight pin and no regulator, so VCC goes to 3V3 only, never 5V. No series
+resistors: the firmware drives the clock and data lines at full strength
+(`EYES_DRIVE 3`), which was the only setting that gave clean pixels at 80 MHz
+on jumpers. The first proof of concept used the 2.42" OLED on 41 (SDA) and 42
+(SCL); the firmware for it is still there with `DISPLAY_ROUND_EYES 0`.
 
 The mic's L/R pin must go to GND (it picks the left channel). Left floating,
 the mic hears nothing. The speaker's + and − go to the amp's output terminals
@@ -68,8 +80,9 @@ brain sees it reconnect.
 | Bare board | (power-up) | `camera: ready (GC0308)`. Just before it, `JPEG format is not supported` and a note that frames are encoded in software: that's expected (see below) |
 | | `help`, `temp` | the command list; the chip temperature |
 | | `snap` | `snap: ... bytes (ok)`, about 7 KB |
-| + screen | (power-up) | a clock showing `--:--` |
-| | `sleep off` | the face replaces the clock |
+| + eyes | (power-up) | `eyes: panels started`; an analog clock in the left eye, the weather (or "waiting") in the right |
+| | `eyes bars` | colour bars, red at the top as you face the robot |
+| | `sleep off` | the face replaces the clock: one eye on each screen |
 | | `emo happy`, `demo on` | the faces change |
 | + mic | `miclevel` | levels that move when you talk. Speech at arm's length should be about 0.02–0.1; change `MIC_GAIN` if not |
 | + amp and speaker | `volume 0.3`, then `beep` | a tone |

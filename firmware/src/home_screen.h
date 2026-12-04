@@ -58,7 +58,6 @@ class HomeScreen {
   void refreshWeather();      // fetch now (console `weather`)
   void printStatus();         // console `home`
 
- private:
   struct Weather {
     bool valid = false;
     float temp = 0, hi = 0, lo = 0;
@@ -68,6 +67,10 @@ class HomeScreen {
     uint32_t fetchedMs = 0;
     char error[40] = "";
   };
+  // A copy of the weather as last fetched (the round eyes draw their own weather picture from it).
+  Weather weatherNow();
+
+ private:
 
   static void weatherTask(void* self);
   void weatherLoop();

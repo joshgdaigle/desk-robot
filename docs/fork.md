@@ -15,6 +15,9 @@ everything below is what this build changes.
 | Keep the GC0308 camera that came with the board; software JPEG in `camera.cpp` | Buying an OV2640/OV3660 (drop-in) | No spend yet. Costs: 640x480 at most, a restart per size change, lower frame rate. Swap later |
 | Camera clock 25 MHz on the Freenove board (`CAMERA_XCLK_HZ`) | 20 MHz | At 20 MHz a harmonic sits in WiFi channel 6 and jammed the PCB antenna (link stalls of seconds); 25 MHz misses channels 1, 6 and 11 |
 | ESP32 platform pinned to 6.13.0 in `firmware/platformio.ini` | Unpinned (upstream) | 9.0.0 drops `driver/i2s.h` and `driver/mcpwm.h`, so the firmware doesn't compile on it |
+| Two round GC9A01 eyes on our own SPI driver (`gc9a01.cpp`, `eyes.cpp`), design in [eyes/architecture.md](eyes/architecture.md) | The 2.42" OLED | The tin-toy look. Upstream's face, games and drawings still draw to a 128x64 U8g2 buffer; a virtual display cuts it into two eyes, so upstream files barely change |
+| Home screen drawn natively in colour on the eyes: analog clock left, weather right (`eyes_home.cpp`, LovyanGFX sprites) | Upstream's 1-bit clock screen scaled up | Readable from across the desk and fits round screens. Games and drawings still use the 1-bit path, in the left eye |
+| Eyes in red on black (`EYE_COLOUR_ON`) | Upstream's white OLED | Tin-toy look; one setting to change |
 | `OLED_FLIP` false | true | Upstream's head holds the screen upside down; ours is upright on the [breadboard](breadboard.md) |
 | Python 3.13 from Homebrew | Any Python 3 | Pinned so the venv matches across rebuilds |
 
